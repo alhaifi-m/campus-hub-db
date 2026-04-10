@@ -13,12 +13,15 @@ import { Ionicons } from "@expo/vector-icons";
 import AppCard from "../../../components/AppCard";
 import { theme } from "../../../styles/theme";
 import * as api from "../../../lib/api";
-import type { CourseDetail } from "../../../lib/api";
+import { useAuth } from "@/context/AuthContext";
+import * as db from '../../../lib/db'
+//import type { CourseDetail } from "../../../lib/api";
 
 export default function CourseDetails() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { user } = useAuth();
 
-  const [course, setCourse] = useState<CourseDetail | null>(null);
+  const [course, setCourse] = useState<db.CourseDetail | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -26,7 +29,7 @@ export default function CourseDetails() {
     try {
       setError(null);
       setIsLoading(true);
-      const result = await api.getCourseById(id!);
+      const result = await db.getCourseDetail(id!, user!.id);
       setCourse(result);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong");
@@ -67,6 +70,9 @@ export default function CourseDetails() {
 
   // ── Data state ──
   // Week 13 Code
+  const attendancePct = course!.attendanceTotal > 0 ?
+   Math.round((course!.attendanceAttended / course!.attendanceTotal)* 100) : 0;
+
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       {/* Header */}
@@ -104,6 +110,7 @@ export default function CourseDetails() {
       />
 
       {/* Week 13 Academic Progress */}
+      <Text style={styles.sectionTitle}>Your Progress </Text>
       <AppCard
         title="Grade"
         subtitle={course?.grade}
@@ -115,21 +122,10 @@ export default function CourseDetails() {
           />
         }
       />
-      {/* Remove deadline to after attendance one block and write it accordoing to the week13 code */}
-      <AppCard
-        title="Next Deadline"
-        subtitle={course?.nextDeadline}
-        right={
-          <Ionicons
-            name="alert-circle-outline"
-            size={20}
-            color={theme.colors.primary}
-          />
-        }
-      />
-      <AppCard
+
+            <AppCard
         title="Attendance"
-        subtitle={course?.attendance}
+        subtitle={`${course?.attendanceAttended}/${course?.attendanceTotal} classes - ${attendancePct}%`}
         right={
           <Ionicons
             name="checkmark-circle-outline"
@@ -138,16 +134,38 @@ export default function CourseDetails() {
           />
         }
       />
+      {/* Remove deadline to after attendance one block and write it accordoing to the week13 code */}
+     <Text style={styles.sectionTitle}>Deadlines</Text>
+     {course!.deadlines.length === 0 ? (
+        <Text style={styles.description}>No upcoming deadlines.</Text>
+      ) : (
+        course!.deadlines.map((deadline)=>(
+          <AppCard 
+          key={deadline.id}
+          title={deadline.title}
+          subtitle={`Due: ${deadline.dueDate}`}
+          right={
+            <Ionicons 
+            name="alert-circle-outline"
+            size={20}
+            color={theme.colors.primary}
+            />
+          }
+          />
+        )))}
 
       {/* Announcements */}
       <Text style={styles.sectionTitle}>Announcements</Text>
 
       {/* Add empty state for announcements */}
+      {course!.announcements.length === 0 ? (
+        <Text style={styles.description}>No announcements at this time.</Text>
+      ) : (
 
-      {course?.announcements.map((text, index) => (
+      course?.announcements.map((announcement) => (
         <AppCard
-          key={index}
-          title={text}
+          key={announcement.id}
+          title={announcement.body}
           right={
             <Ionicons
               name="megaphone-outline"
@@ -156,12 +174,13 @@ export default function CourseDetails() {
             />
           }
         />
-      ))}
+      )))}
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
+  
   container: {
     flex: 1,
     backgroundColor: theme.colors.bg,

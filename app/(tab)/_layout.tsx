@@ -32,7 +32,7 @@ const TabLayout = () => {
         }}
       />
       {/* Week 11 — new Map tab */}
-      <Tabs.Screen
+      {/* <Tabs.Screen
         name="map"
         options={{
           title: "Map",
@@ -44,7 +44,7 @@ const TabLayout = () => {
             />
           ),
         }}
-      />
+      /> */}
       <Tabs.Screen
         name="settings"
         options={{

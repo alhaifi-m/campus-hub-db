@@ -12,8 +12,9 @@ import { Ionicons } from "@expo/vector-icons";
 import AppCard from "../../components/AppCard";
 import { theme } from "../../styles/theme";
 import * as api from "../../lib/api";
-import type { DashboardData } from "../../lib/api";
+import type { DashboardData } from "../../lib/db";
 import { useAuth } from "../../context/AuthContext"; // Week 12 - Class Code
+import * as db from "../../lib/db"; // Week 12 - Class Code (fetch
 
 export default function Home() {
   const [data, setData] = useState<DashboardData | null>(null);
@@ -25,7 +26,7 @@ export default function Home() {
     try {
       setError(null);
       setIsLoading(true);
-      const result = await api.getDashboard();
+      const result = await db.getDashboardData(user!.id);
       setData(result);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong");
@@ -71,23 +72,39 @@ export default function Home() {
 
       {/* Week 12 - Class Code */}
       {/* Week 12 — show which account is signed in */}
-      {user?.email && (
-        <Text style={styles.userEmail}>{user.email}</Text>
-      )}
+      {user?.email && <Text style={styles.userEmail}>{user.email}</Text>}
 
       <Text style={styles.p}>{data?.greeting} — here's your overview</Text>
 
-      <AppCard
-        title="Upcoming Deadline"
-        subtitle={`${data?.nextDeadline.course} ${data?.nextDeadline.title} — due ${data?.nextDeadline.dueDate}`}
-        right={
-          <Ionicons
-            name="alert-circle-outline"
-            size={22}
-            color={theme.colors.primary}
-          />
-        }
-      />
+      {data?.nextDeadline ? (
+        <AppCard
+          title="Upcoming Deadline"
+          subtitle={
+            data?.nextDeadline
+              ? `${data.nextDeadline.course} ${data.nextDeadline.title} — due ${data.nextDeadline.dueDate}`
+              : "No upcoming deadlines"
+          }
+          right={
+            <Ionicons
+              name="alert-circle-outline"
+              size={22}
+              color={theme.colors.primary}
+            />
+          }
+        />
+      ) : (
+        <AppCard
+          title="Upcoming Deadline"
+          subtitle="No upcoming deadlines"
+          right={
+            <Ionicons
+              name="checkmark-circle-outline"
+              size={22}
+              color={theme.colors.primary}
+            />
+          }
+        />
+      )}
 
       <AppCard
         title="Attendance"

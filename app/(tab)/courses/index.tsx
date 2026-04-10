@@ -1,5 +1,5 @@
 // Week 10: API Calls + Loading States — MODIFIED (fetch courses from API + pull-to-refresh)
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -12,20 +12,25 @@ import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import AppCard from "../../../components/AppCard";
 import { theme } from "../../../styles/theme";
+import * as db from '../../../lib/db'
+import { useAuth } from "@/context/AuthContext";
 import * as api from "../../../lib/api";
 import type { Course } from "../../../lib/api";
+import { supabase } from "@/lib/supabase";
 
 export default function CoursesList() {
+  const { user } = useAuth();
   const [courses, setCourses] = useState<Course[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const loadCoursesRef = useRef<() => Promise<void> | undefined>(null);
 
   async function loadCourses() {
     try {
       setError(null);
       setIsLoading(true);
-      const result = await api.getCourses();
+      const result = await db.getEnrolledCourses(user!.id);
       setCourses(result);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong");
@@ -38,7 +43,7 @@ export default function CoursesList() {
     try {
       setRefreshing(true);
       setError(null);
-      const result = await api.getCourses();
+      const result = await db.getEnrolledCourses(user!.id);
       setCourses(result);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong");
@@ -48,8 +53,33 @@ export default function CoursesList() {
   }
 
   useEffect(() => {
+    loadCoursesRef.current = loadCourses;
+  }, []);
+
+  useEffect(() => {
     loadCourses();
   }, []);
+
+  useEffect(() => {
+    const channel = supabase
+      .channel('enrollments-courses-list')
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "enrollments",
+          filter: `user_id=eq.${user!.id}`,
+        },
+        () => {
+          loadCoursesRef.current?.();
+        }
+      ).subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [])
 
   // ── Loading state (first load only) ──
   if (isLoading) {
