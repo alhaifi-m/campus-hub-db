@@ -66,6 +66,7 @@ export default function CourseDetails() {
   }
 
   // ── Data state ──
+  // Week 13 Code
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       {/* Header */}
@@ -101,6 +102,8 @@ export default function CourseDetails() {
           />
         }
       />
+
+      {/* Week 13 Academic Progress */}
       <AppCard
         title="Grade"
         subtitle={course?.grade}
@@ -112,6 +115,7 @@ export default function CourseDetails() {
           />
         }
       />
+      {/* Remove deadline to after attendance one block and write it accordoing to the week13 code */}
       <AppCard
         title="Next Deadline"
         subtitle={course?.nextDeadline}
@@ -137,6 +141,8 @@ export default function CourseDetails() {
 
       {/* Announcements */}
       <Text style={styles.sectionTitle}>Announcements</Text>
+
+      {/* Add empty state for announcements */}
 
       {course?.announcements.map((text, index) => (
         <AppCard
